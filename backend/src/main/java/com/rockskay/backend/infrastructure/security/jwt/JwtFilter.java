@@ -1,5 +1,6 @@
 package com.rockskay.backend.infrastructure.security.jwt;
 
+import com.rockskay.backend.common.constants.ApiEndpoints;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -28,7 +29,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        return path.startsWith("/api/auth/");
+        return path.startsWith(ApiEndpoints.AUTH + "/");
     }
 
     @Override

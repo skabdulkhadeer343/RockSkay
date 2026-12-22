@@ -20,7 +20,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(@NonNull String email) throws UsernameNotFoundException {
 
-        User user = userRepository.findByEmail(email).orElseThrow(()-> new UsernameNotFoundException("User doesnot exist" + email));
+        User user = userRepository.findByEmailAndDeletedAtIsNull(email)
+                .orElseThrow(() -> new UsernameNotFoundException("User does not exist: " + email));
         return new CustomUserDetails(user);
 
     }

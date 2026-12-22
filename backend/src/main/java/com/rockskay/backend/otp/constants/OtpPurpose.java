@@ -1,4 +1,4 @@
-package com.rockskay.backend.otp.constant;
+package com.rockskay.backend.otp.constants;
 
 public enum OtpPurpose {
 

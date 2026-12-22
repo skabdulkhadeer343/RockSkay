@@ -1,4 +1,4 @@
-package com.rockskay.backend.auth.exceptions;
+package com.rockskay.backend.auth.exception;
 
 import lombok.Getter;
 

@@ -70,14 +70,28 @@ public class AuthController {
                 EmptyResponse.of("Verified Successfully."));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<EmptyResponse> logout(
+            @Valid @RequestBody RefreshTokenRequest request
+    ) {
+        authService.logout(request);
+        return ResponseEntity.ok(EmptyResponse.of("Logged out successfully."));
+    }
 
-//    POST /api/v1/auth/password-reset/send
-//    POST /api/v1/auth/password-reset/verify
-//
-//    POST /api/v1/resume/download/send
-//    POST /api/v1/resume/download/verify
-//
-//    POST /api/v1/account/delete/send
-//    POST /api/v1/account/delete/verify
+    @PostMapping("/password-reset/send")
+    public ResponseEntity<EmptyResponse> sendPasswordResetOtp(
+            @Valid @RequestBody PasswordResetSendRequest request
+    ) {
+        authService.sendPasswordResetOtp(request.email());
+        return ResponseEntity.ok(EmptyResponse.of("Password reset OTP sent successfully."));
+    }
+
+    @PostMapping("/password-reset/verify")
+    public ResponseEntity<EmptyResponse> verifyPasswordReset(
+            @Valid @RequestBody PasswordResetVerifyRequest request
+    ) {
+        authService.verifyPasswordReset(request);
+        return ResponseEntity.ok(EmptyResponse.of("Password reset successful."));
+    }
 
 }

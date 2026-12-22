@@ -71,6 +71,11 @@ public class RedisService {
                 .get(key);
     }
 
+    public String getAndDelete(String key) {
+        return redisTemplate.opsForValue()
+                .getAndDelete(key);
+    }
+
     public Long increment(String key) {
         return redisTemplate.opsForValue()
                 .increment(key);

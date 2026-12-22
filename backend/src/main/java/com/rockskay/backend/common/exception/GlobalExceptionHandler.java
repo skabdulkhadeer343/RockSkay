@@ -6,13 +6,14 @@ import com.rockskay.backend.common.exception.resource.DuplicateResourceException
 import com.rockskay.backend.common.exception.resource.ResourceAlreadyVerifiedException;
 import com.rockskay.backend.common.exception.resource.ResourceNotFoundException;
 import com.rockskay.backend.common.exception.resource.ResourceNotVerifiedException;
-import com.rockskay.backend.auth.exceptions.ForbiddenException;
-import com.rockskay.backend.auth.exceptions.InvalidTokenException;
-import com.rockskay.backend.auth.exceptions.TokenExpiredException;
-import com.rockskay.backend.auth.exceptions.UnauthorizedException;
+import com.rockskay.backend.auth.exception.ForbiddenException;
+import com.rockskay.backend.auth.exception.InvalidTokenException;
+import com.rockskay.backend.auth.exception.TokenExpiredException;
+import com.rockskay.backend.auth.exception.UnauthorizedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -69,9 +70,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             UnauthorizedException.class,
             InvalidTokenException.class,
-            TokenExpiredException.class
+            TokenExpiredException.class,
+            AuthenticationException.class
     })
-    public ResponseEntity<ErrorResponse> handleUnauthorized(RuntimeException ex) {
+    public ResponseEntity<ErrorResponse> handleUnauthorized(Exception ex) {
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ErrorResponse.of(
@@ -125,7 +127,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             InvalidOtpException.class,
             OtpExpiredException.class,
-            OtpNotFoundException.class
+            OtpNotFoundException.class,
+            IllegalArgumentException.class
     })
     public ResponseEntity<ErrorResponse> handleOtpBadRequest(
             RuntimeException ex

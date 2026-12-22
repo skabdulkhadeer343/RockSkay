@@ -30,7 +30,7 @@ public abstract class AuditableEntity {
     private Instant createdAt;
 
     @CreatedBy
-    @Column(name = "created_by", nullable = false, updatable = false)
+    @Column(name = "created_by", updatable = false)
     private UUID createdBy;
 
 
@@ -39,7 +39,7 @@ public abstract class AuditableEntity {
     private Instant updatedAt;
 
     @LastModifiedBy
-    @Column(name = "updated_by", nullable = false)
+    @Column(name = "updated_by")
     private UUID updatedBy;
 
 }

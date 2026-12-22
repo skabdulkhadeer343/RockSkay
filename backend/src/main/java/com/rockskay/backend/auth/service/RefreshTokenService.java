@@ -2,18 +2,19 @@ package com.rockskay.backend.auth.service;
 
 import com.rockskay.backend.auth.entity.RefreshToken;
 import com.rockskay.backend.auth.repository.RefreshTokenRepository;
-import com.rockskay.backend.auth.exceptions.InvalidTokenException;
-import com.rockskay.backend.auth.exceptions.TokenExpiredException;
+import com.rockskay.backend.auth.exception.InvalidTokenException;
+import com.rockskay.backend.auth.exception.TokenExpiredException;
 import com.rockskay.backend.common.util.HashUtil;
 import com.rockskay.backend.common.util.RandomUtil;
 import com.rockskay.backend.infrastructure.config.AppProperties;
 import com.rockskay.backend.user.entity.User;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +41,7 @@ public class RefreshTokenService {
         return refreshTokenString;
     }
 
+    @Transactional
     public RefreshToken validateRefreshToken(String refreshToken)
     {
         String refreshTokenHash = HashUtil.sha256(refreshToken);
@@ -55,6 +57,7 @@ public class RefreshTokenService {
 
         if (token.getExpiresAt().isBefore(Instant.now())) {
             token.setRevoked(true);
+            refreshTokenRepository.save(token);
             throw new TokenExpiredException("Refresh token has expired.");
         }
 
@@ -64,14 +67,12 @@ public class RefreshTokenService {
     @Transactional
     public void revoke(RefreshToken token) {
         token.setRevoked(true);
+        refreshTokenRepository.save(token);
     }
 
-
     @Transactional
-    public void revokeAll(User user)
-    {
-        user.getRefreshTokens()
-                .forEach(token -> token.setRevoked(true));
+    public void revokeAllByUserId(UUID userId) {
+        refreshTokenRepository.revokeAllByUserId(userId);
     }
 
     private Instant calculateExpiry() {

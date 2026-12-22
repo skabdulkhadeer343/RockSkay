@@ -1,7 +1,7 @@
 package com.rockskay.backend.otp.service;
 
-import com.rockskay.backend.otp.constant.OtpChannel;
-import com.rockskay.backend.otp.constant.OtpPurpose;
+import com.rockskay.backend.otp.constants.OtpChannel;
+import com.rockskay.backend.otp.constants.OtpPurpose;
 import com.rockskay.backend.otp.dto.OtpSendRequest;
 import com.rockskay.backend.otp.dto.OtpVerifyRequest;
 

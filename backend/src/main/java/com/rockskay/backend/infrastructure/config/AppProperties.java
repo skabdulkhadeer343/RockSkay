@@ -1,6 +1,6 @@
 package com.rockskay.backend.infrastructure.config;
 
-import com.rockskay.backend.otp.constant.OtpPurpose;
+import com.rockskay.backend.otp.constants.OtpPurpose;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -17,6 +17,9 @@ public class AppProperties {
     private Jwt jwt = new Jwt();
     private Otp otp = new Otp();
     private Mail mail = new Mail();
+    private Storage storage = new Storage();
+    private RateLimit rateLimit = new RateLimit();
+    private LoginLockout loginLockout = new LoginLockout();
 
 
     @Getter
@@ -56,5 +59,35 @@ public class AppProperties {
     public static class Mail {
 
         private String from;
+    }
+
+    @Getter
+    @Setter
+    public static class Storage {
+
+        private String localDir = "./uploads/resumes";
+        private long maxFileSizeBytes = 5 * 1024 * 1024;
+        private Duration downloadTokenTtl = Duration.ofSeconds(60);
+    }
+
+    @Getter
+    @Setter
+    public static class RateLimit {
+
+        private boolean enabled = true;
+        private long authMaxRequests = 10;
+        private Duration authWindow = Duration.ofMinutes(1);
+        private long uploadMaxRequests = 10;
+        private Duration uploadWindow = Duration.ofMinutes(1);
+        private long generalMaxRequests = 120;
+        private Duration generalWindow = Duration.ofMinutes(1);
+    }
+
+    @Getter
+    @Setter
+    public static class LoginLockout {
+
+        private int maxFailedAttempts = 5;
+        private Duration lockDuration = Duration.ofMinutes(15);
     }
 }

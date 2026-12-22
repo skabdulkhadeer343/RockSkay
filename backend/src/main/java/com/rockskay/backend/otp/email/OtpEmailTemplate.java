@@ -1,7 +1,7 @@
 
 package com.rockskay.backend.otp.email;
 
-import com.rockskay.backend.otp.constant.OtpPurpose;
+import com.rockskay.backend.otp.constants.OtpPurpose;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;

@@ -28,17 +28,16 @@ public abstract class AuditableUuidEntity extends BaseUuidEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-   @CreatedBy
-   @Column(name = "created_by", nullable = false, updatable = false)
-   private UUID createdBy;
-
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
 
     @LastModifiedDate
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-   @LastModifiedBy
-   @Column(name = "updated_by", nullable = false)
-   private UUID updatedBy;
-
+    @LastModifiedBy
+    @Column(name = "updated_by", nullable = true)
+    private UUID updatedBy;
+    
 }

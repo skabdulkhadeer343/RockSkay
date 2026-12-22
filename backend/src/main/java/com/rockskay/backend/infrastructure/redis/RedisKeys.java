@@ -1,7 +1,7 @@
 package com.rockskay.backend.infrastructure.redis;
 
-import com.rockskay.backend.otp.constant.OtpChannel;
-import com.rockskay.backend.otp.constant.OtpPurpose;
+import com.rockskay.backend.otp.constants.OtpChannel;
+import com.rockskay.backend.otp.constants.OtpPurpose;
 
 import java.util.UUID;
 
@@ -60,5 +60,13 @@ public final class RedisKeys {
                 + channel
                 + ":"
                 + userId;
+    }
+
+    public static String resumeDownloadToken(String tokenHash) {
+        return "resume:download-token:" + tokenHash;
+    }
+
+    public static String apiRateLimit(String tier, String subject) {
+        return "ratelimit:" + tier + ":" + subject;
     }
 }

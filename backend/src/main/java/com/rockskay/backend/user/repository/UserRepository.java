@@ -20,8 +20,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByEmail(String email);
 
-    Optional<User> findByIdAndDeletedAtIsNull( UUID id);
+    Optional<User> findByIdAndDeletedAtIsNull(UUID id);
 
+    @EntityGraph(attributePaths = "roles")
     Optional<User> findByEmailAndDeletedAtIsNull(String email);
 
     boolean existsByEmailAndDeletedAtIsNull(String email);

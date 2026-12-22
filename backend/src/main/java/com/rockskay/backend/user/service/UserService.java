@@ -1,6 +1,7 @@
 package com.rockskay.backend.user.service;
 
 import com.rockskay.backend.auth.dto.RegisterRequest;
+import com.rockskay.backend.auth.exception.ForbiddenException;
 import com.rockskay.backend.common.exception.resource.ResourceNotFoundException;
 import com.rockskay.backend.common.util.EmailUtil;
 import com.rockskay.backend.user.constants.UserRole;
@@ -9,10 +10,13 @@ import com.rockskay.backend.user.entity.User;
 import com.rockskay.backend.user.mapper.UserMapper;
 import com.rockskay.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -25,7 +29,7 @@ public class UserService {
 
     public boolean existsByEmail(String email) {
 
-        return userRepository.existsByEmail(
+        return userRepository.existsByEmailAndDeletedAtIsNull(
                 EmailUtil.normalize(email)
         );
     }
@@ -43,8 +47,12 @@ public class UserService {
 
         UserRole requestedRoleEnum = request.role();
         if (requestedRoleEnum != null) {
-            if (requestedRoleEnum == UserRole.ROLE_ADMIN) user.addRole(UserRole.ROLE_ADMIN);
-            if (requestedRoleEnum == UserRole.ROLE_RECRUITER) user.addRole(UserRole.ROLE_RECRUITER);
+            if (requestedRoleEnum == UserRole.ROLE_ADMIN) {
+                throw new ForbiddenException("Cannot self-register with admin role.");
+            }
+            if (requestedRoleEnum == UserRole.ROLE_RECRUITER) {
+                user.addRole(UserRole.ROLE_RECRUITER);
+            }
         }
 
         return userRepository.save(user);
@@ -52,7 +60,7 @@ public class UserService {
 
     public User findByEmail(String email) {
 
-        return userRepository.findByEmail(
+        return userRepository.findByEmailAndDeletedAtIsNull(
                         EmailUtil.normalize(email)
                 )
                 .orElseThrow(() ->
@@ -61,15 +69,16 @@ public class UserService {
                         ));
     }
 
-    public UserDto findById(UUID id) {
-
-        User user = userRepository.findById(id)
+    public User findEntityById(UUID id) {
+        return userRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "User not found."
                         ));
+    }
 
-        return userMapper.toDto(user);
+    public UserDto findById(UUID id) {
+        return userMapper.toDto(findEntityById(id));
     }
 
     public void verifyUser(String email) {
@@ -78,6 +87,43 @@ public class UserService {
 
         user.setVerified(true);
 
+        userRepository.save(user);
+    }
+
+    public void updateLastLogin(User user) {
+        user.setLastLoginAt(Instant.now());
+        user.setFailedAttempts(0);
+        user.setLockedUntil(null);
+        userRepository.save(user);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordFailedLogin(UUID userId, int maxAttempts, Duration lockDuration) {
+        userRepository.findByIdAndDeletedAtIsNull(userId).ifPresent(user -> {
+            Instant now = Instant.now();
+            if (user.getLockedUntil() != null && user.getLockedUntil().isBefore(now)) {
+                user.setFailedAttempts(0);
+                user.setLockedUntil(null);
+            }
+
+            int attempts = user.getFailedAttempts() + 1;
+            user.setFailedAttempts(attempts);
+            if (attempts >= maxAttempts) {
+                user.setLockedUntil(now.plus(lockDuration));
+            }
+            userRepository.save(user);
+        });
+    }
+
+    public void updatePassword(User user, String newPassword) {
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setFailedAttempts(0);
+        user.setLockedUntil(null);
+        userRepository.save(user);
+    }
+
+    public void softDeleteUser(User user, UUID actorUserId) {
+        user.softDelete(actorUserId);
         userRepository.save(user);
     }
 }
