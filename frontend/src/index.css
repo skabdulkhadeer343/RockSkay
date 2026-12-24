@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Sora", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+
+  /* RockSkay Brand Navy & Gold */
+  --color-navy-950: #091326;
+  --color-navy-900: #0f2142;
+  --color-navy-800: #163263;
+  --color-navy-700: #1e407d;
+  --color-navy-600: #254f99;
+  --color-navy-50: #f0f4fa;
+
+  --color-gold-400: #ecc054;
+  --color-gold-500: #e5b342;
+  --color-gold-600: #c89a38;
+
+  /* Map default indigo utility scale to RockSkay Royal Navy for cohesive app-wide branding */
+  --color-indigo-50: #f0f4fa;
+  --color-indigo-100: #dce6f5;
+  --color-indigo-200: #b9cde9;
+  --color-indigo-300: #8aaad6;
+  --color-indigo-500: #254f99;
+  --color-indigo-600: #1e407d;
+  --color-indigo-700: #163263;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #f4f6fa;
+    color: #091326;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f6fa;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 10% -10%, rgba(30, 64, 125, 0.08), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 95% -5%, rgba(229, 179, 66, 0.09), transparent 55%);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  /* Prevent iOS zoom while keeping form typography readable */
+  input,
+  select,
+  textarea {
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+}
+
+/* Native <dialog> modal scroll containment & backdrop (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(36rem, calc(100vw - 2rem));
+  width: 100%;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+/* Defer validation error styling until after user interaction */
+input:is(:user-invalid, .user-invalid-fallback),
+textarea:is(:user-invalid, .user-invalid-fallback),
+select:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
