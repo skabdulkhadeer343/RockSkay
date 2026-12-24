@@ -3,12 +3,16 @@ package com.rockskay.backend.profile.controller;
 import com.rockskay.backend.common.constants.ApiEndpoints;
 import com.rockskay.backend.common.dto.ApiResponse;
 import com.rockskay.backend.common.dto.EmptyResponse;
+import com.rockskay.backend.common.dto.PaginatedResponse;
 import com.rockskay.backend.infrastructure.security.user.CustomUserDetails;
 import com.rockskay.backend.profile.dto.*;
 import com.rockskay.backend.profile.service.ProfileService;
+import com.rockskay.backend.profile.service.ResumeParserService;
 import com.rockskay.backend.profile.service.ResumeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +30,7 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final ResumeService resumeService;
+    private final ResumeParserService resumeParserService;
 
     // =========================================================================
     // Profile
@@ -50,6 +55,28 @@ public class ProfileController {
                 profileService.updateMyProfile(userDetails.getUserId(), request),
                 "Profile updated successfully."
         ));
+    }
+
+    @PostMapping("/me/onboarding/complete")
+    public ResponseEntity<ApiResponse<ProfileResponse>> completeOnboarding(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody CompleteOnboardingRequest request
+    ) {
+        return ResponseEntity.ok(ApiResponse.of(
+                profileService.completeOnboarding(userDetails.getUserId(), request),
+                "Onboarding completed successfully."
+        ));
+    }
+
+    @GetMapping("/discover")
+    public ResponseEntity<PaginatedResponse<DiscoverProfileResponse>> discoverProfiles(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 12) Pageable pageable
+    ) {
+        return ResponseEntity.ok(
+                profileService.discoverProfiles(userDetails.getUserId(), q, pageable)
+        );
     }
 
     @GetMapping("/{profileId}")
@@ -286,6 +313,16 @@ public class ProfileController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(
                 resumeService.uploadResume(userDetails.getUserId(), file, isPrimary),
                 "Resume uploaded successfully."
+        ));
+    }
+
+    @PostMapping(value = "/me/resumes/parse", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<ParsedResumeResponse>> parseResume(
+            @RequestParam("file") MultipartFile file
+    ) {
+        return ResponseEntity.ok(ApiResponse.of(
+                resumeParserService.parseResume(file),
+                "Resume parsed successfully."
         ));
     }
 

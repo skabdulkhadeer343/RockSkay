@@ -1,6 +1,9 @@
 package com.rockskay.backend.profile.service;
 
+import com.rockskay.backend.common.dto.PaginatedResponse;
 import com.rockskay.backend.common.exception.resource.ResourceNotFoundException;
+import com.rockskay.backend.connection.constants.ConnectionStatus;
+import com.rockskay.backend.connection.entity.Connection;
 import com.rockskay.backend.connection.repository.ConnectionRepository;
 import com.rockskay.backend.profile.constants.JobType;
 import com.rockskay.backend.profile.constants.OnboardingStatus;
@@ -13,6 +16,8 @@ import com.rockskay.backend.profile.mapper.ProfileMapper;
 import com.rockskay.backend.profile.repository.*;
 import com.rockskay.backend.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -96,6 +101,85 @@ public class ProfileService {
 
         recalculateCompletion(profile);
         return profileMapper.toProfileResponse(profileRepository.save(profile));
+    }
+
+    @Transactional
+    public ProfileResponse completeOnboarding(UUID userId, CompleteOnboardingRequest req) {
+        Profile profile = findProfileByUserId(userId);
+
+        profile.setHeadline(req.headline().trim());
+        profile.setLocation(req.location().trim());
+        if (req.bio() != null && !req.bio().isBlank()) {
+            profile.setBio(req.bio().trim());
+        }
+        if (req.openToWork() != null) {
+            profile.setOpenToWork(req.openToWork());
+        }
+
+        // Apply skills using the same validation/diff logic as updateSkills
+        updateSkills(userId, new UpdateProfileSkillsRequest(req.skillIds()));
+
+        recalculateCompletion(profile);
+        profile.setOnboardingStatus(OnboardingStatus.COMPLETED);
+        return profileMapper.toProfileResponse(profileRepository.save(profile));
+    }
+
+    @Transactional(readOnly = true)
+    public PaginatedResponse<DiscoverProfileResponse> discoverProfiles(
+            UUID viewerUserId,
+            String query,
+            Pageable pageable
+    ) {
+        String normalizedQuery = query == null ? "" : query.trim();
+        Page<Profile> page = profileRepository.findDiscoverableProfiles(viewerUserId, normalizedQuery, pageable);
+
+        Map<UUID, Connection> sentPending = connectionRepository
+                .findByRequester_IdAndStatusAndDeletedAtIsNull(viewerUserId, ConnectionStatus.PENDING)
+                .stream()
+                .collect(Collectors.toMap(c -> c.getRecipient().getId(), Function.identity(), (a, b) -> a));
+
+        Map<UUID, Connection> receivedPending = connectionRepository
+                .findByRecipient_IdAndStatusAndDeletedAtIsNull(viewerUserId, ConnectionStatus.PENDING)
+                .stream()
+                .collect(Collectors.toMap(c -> c.getRequester().getId(), Function.identity(), (a, b) -> a));
+
+        Page<DiscoverProfileResponse> mapped = page.map(profile -> {
+            UUID targetUserId = profile.getUser().getId();
+            Map<ProfileSection, ProfileVisibility> visibilityMap = profile.getVisibilitySettings().stream()
+                    .collect(Collectors.toMap(
+                            vs -> vs.getId().getSection(),
+                            ProfileVisibilitySetting::getVisibility,
+                            (a, b) -> a
+                    ));
+
+            String highlight = resolveHighlightLabel(profile, visibilityMap);
+
+            String connectionState = "NONE";
+            UUID connectionId = null;
+            if (sentPending.containsKey(targetUserId)) {
+                connectionState = "PENDING_SENT";
+                connectionId = sentPending.get(targetUserId).getId();
+            } else if (receivedPending.containsKey(targetUserId)) {
+                connectionState = "PENDING_RECEIVED";
+                connectionId = receivedPending.get(targetUserId).getId();
+            }
+
+            return new DiscoverProfileResponse(
+                    profile.getId(),
+                    targetUserId,
+                    profile.getUser().getFirstName(),
+                    profile.getUser().getLastName(),
+                    isVisibleToViewer(visibilityMap, ProfileSection.HEADLINE, false) ? profile.getHeadline() : null,
+                    isVisibleToViewer(visibilityMap, ProfileSection.LOCATION, false) ? profile.getLocation() : null,
+                    isVisibleToViewer(visibilityMap, ProfileSection.PROFILE_PICTURE, false) ? profile.getProfilePictureUrl() : null,
+                    highlight,
+                    profile.isOpenToWork(),
+                    connectionState,
+                    connectionId
+            );
+        });
+
+        return PaginatedResponse.of(mapped, mapped.getContent());
     }
 
     @Transactional(readOnly = true)
@@ -631,6 +715,35 @@ public class ProfileService {
         }
     }
 
+    private String resolveHighlightLabel(
+            Profile profile,
+            Map<ProfileSection, ProfileVisibility> visibilityMap
+    ) {
+        if (isVisibleToViewer(visibilityMap, ProfileSection.EXPERIENCE, false)) {
+            Optional<Experience> exp = profile.getExperiences().stream()
+                    .filter(e -> !e.isDeleted())
+                    .sorted(Comparator
+                            .comparing(Experience::isCurrent).reversed()
+                            .thenComparing(Experience::getStartDate, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .findFirst();
+            if (exp.isPresent()) {
+                return "Works at " + exp.get().getCompanyName();
+            }
+        }
+        if (isVisibleToViewer(visibilityMap, ProfileSection.EDUCATION, false)) {
+            Optional<Education> edu = profile.getEducations().stream()
+                    .filter(e -> !e.isDeleted())
+                    .sorted(Comparator
+                            .comparing(Education::isOngoing).reversed()
+                            .thenComparing(Education::getStartDate, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .findFirst();
+            if (edu.isPresent()) {
+                return "Student at " + edu.get().getInstitutionName();
+            }
+        }
+        return null;
+    }
+
     private boolean isVisibleToViewer(
             Map<ProfileSection, ProfileVisibility> visibilityMap,
             ProfileSection section,
@@ -680,6 +793,9 @@ public class ProfileService {
         int percentage = Math.min((int) Math.round(score / 85.0 * 100), 100);
         profile.setCompletionPercentage((short) percentage);
 
+        if (profile.getOnboardingStatus() == OnboardingStatus.COMPLETED) {
+            return;
+        }
         if (percentage == 0) {
             profile.setOnboardingStatus(OnboardingStatus.NOT_STARTED);
         } else if (percentage < 100) {

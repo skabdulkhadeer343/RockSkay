@@ -12,14 +12,14 @@ import java.util.List;
 
 public record RegisterRequest (
 
-        @NotBlank(message = "First Name is requried")
+        @NotBlank(message = "First name is required")
         String firstName,
 
-        @NotBlank(message = "Last Name is required")
+        @NotBlank(message = "Last name is required")
         String lastName,
 
         @NotBlank(message = "Email is required")
-        @Email(message = "Invalid email format")
+        @Email(message = "Please enter a valid email address")
         String email,
 
         @NotBlank(message = "Password is required")

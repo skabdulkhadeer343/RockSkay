@@ -3,9 +3,11 @@ package com.rockskay.backend.infrastructure.security.config;
 import com.rockskay.backend.common.constants.ApiEndpoints;
 import com.rockskay.backend.infrastructure.security.jwt.JwtFilter;
 import com.rockskay.backend.infrastructure.security.ratelimit.RateLimitFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -45,6 +47,7 @@ public class SecurityConfig {
             ApiEndpoints.ACTUATOR + "/health",
             ApiEndpoints.ACTUATOR + "/info",
 
+            "/error",
             "/webjars/**"
     };
 
@@ -61,6 +64,15 @@ public class SecurityConfig {
 
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.getWriter().write(
+                                    "{\"success\":false,\"status\":401,\"message\":\"Session expired or invalid. Please sign in again.\",\"errors\":[]}"
+                            );
+                        }))
 
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()

@@ -192,4 +192,46 @@ class ProfileServiceTest {
         assertTrue(saved.isPrimary());
         assertEquals("new.pdf", saved.fileName());
     }
+
+    @Test
+    void completeOnboarding_setsStatusCompletedEvenWithOptionalFieldsEmpty() {
+        Skill java = Skill.builder().id(1L).name("Java").category("Programming").isActive(true).build();
+        profile.setBio(null);
+        profile.setProfilePictureUrl(null);
+        profile.setOnboardingStatus(OnboardingStatus.NOT_STARTED);
+
+        when(profileRepository.findByUser_IdAndDeletedAtIsNull(userId)).thenReturn(Optional.of(profile));
+        when(skillRepository.findAllById(Set.of(1L))).thenReturn(List.of(java));
+        when(educationRepository.findByProfile_IdAndDeletedAtIsNull(profileId)).thenReturn(List.of());
+        when(experienceRepository.findByProfile_IdAndDeletedAtIsNull(profileId)).thenReturn(List.of());
+        when(profileRepository.save(any(Profile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProfileResponse response = profileService.completeOnboarding(
+                userId,
+                new CompleteOnboardingRequest("Full Stack Developer", "Hyderabad, India", null, true, List.of(1L))
+        );
+
+        assertEquals(OnboardingStatus.COMPLETED, response.onboardingStatus());
+        assertEquals("Full Stack Developer", response.headline());
+        assertEquals("Hyderabad, India", response.location());
+        assertTrue(response.openToWork());
+        assertEquals(1, profile.getProfileSkills().size());
+    }
+
+    @Test
+    void updateMyProfile_doesNotDowngradeCompletedOnboardingStatus() {
+        profile.setOnboardingStatus(OnboardingStatus.COMPLETED);
+        profile.setBio(null);
+        when(profileRepository.findByUser_IdAndDeletedAtIsNull(userId)).thenReturn(Optional.of(profile));
+        when(educationRepository.findByProfile_IdAndDeletedAtIsNull(profileId)).thenReturn(List.of());
+        when(experienceRepository.findByProfile_IdAndDeletedAtIsNull(profileId)).thenReturn(List.of());
+        when(profileRepository.save(any(Profile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProfileResponse response = profileService.updateMyProfile(
+                userId,
+                new UpdateProfileRequest("Updated Headline", null, null, null, null)
+        );
+
+        assertEquals(OnboardingStatus.COMPLETED, response.onboardingStatus());
+    }
 }

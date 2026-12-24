@@ -166,7 +166,7 @@ public class OtpServiceImpl implements OtpService {
                 throw new OtpAttemptsExceededException();
             }
 
-            throw new InvalidOtpException("Invalid Otp");
+            throw new InvalidOtpException("Invalid OTP. Please check the code and try again.");
         }
 
         // Successful verification.

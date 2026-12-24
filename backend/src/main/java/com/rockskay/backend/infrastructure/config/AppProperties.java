@@ -20,6 +20,7 @@ public class AppProperties {
     private Storage storage = new Storage();
     private RateLimit rateLimit = new RateLimit();
     private LoginLockout loginLockout = new LoginLockout();
+    private ResumeParser resumeParser = new ResumeParser();
 
 
     @Getter
@@ -89,5 +90,15 @@ public class AppProperties {
 
         private int maxFailedAttempts = 5;
         private Duration lockDuration = Duration.ofMinutes(15);
+    }
+
+    @Getter
+    @Setter
+    public static class ResumeParser {
+
+        private boolean enabled = true;
+        private String geminiApiKey = "";
+        private String geminiModel = "gemini-2.0-flash";
+        private Duration timeout = Duration.ofSeconds(12);
     }
 }
