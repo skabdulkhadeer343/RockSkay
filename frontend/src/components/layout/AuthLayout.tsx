@@ -35,13 +35,13 @@ export function AuthLayout({
               </div>
             </Link>
 
-            <div className="max-w-sm">
-              <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-navy-950 sm:text-4xl">
+            <div className="max-w-md">
+              <h1 className="font-display text-4xl font-black leading-[1.08] tracking-tight text-navy-950 sm:text-[42px]">
                 {title}
               </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-500">{subtitle}</p>
+              <p className="mt-3 text-base font-medium leading-relaxed text-slate-500">{subtitle}</p>
 
-              <div className="mt-7">{children}</div>
+              <div className="mt-8">{children}</div>
             </div>
           </div>
 
@@ -64,7 +64,7 @@ export function AuthLayout({
             }}
           >
             <div className="pt-8">
-              <h2 className="text-4xl font-extrabold leading-[1.08] tracking-tight uppercase">
+              <h2 className="font-display text-4xl font-black leading-[1.06] tracking-tight uppercase">
                 Find Your <span className="text-gold-500">Peak</span>
                 <br />
                 Performance

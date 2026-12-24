@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Sora", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+  --font-calligraphy: "Pinyon Script", cursive;
 
   /* RockSkay Brand Navy & Gold */
   --color-navy-950: #091326;
@@ -30,6 +31,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-size: 108%;
     background-color: #f4f6fa;
     color: #091326;
     -webkit-font-smoothing: antialiased;
